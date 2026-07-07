@@ -2,10 +2,10 @@ services:
   db:
     image: mysql:8.4
     container_name: BillServerDB
-    restart: always
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: BillServerDB
-      MYSQL_DATABASE: BillServerDB
+      MYSQL_ROOT_PASSWORD: ${DB_PASS}
+      MYSQL_DATABASE: ${DB_NAME}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -15,46 +15,49 @@ services:
       retries: 10
 
   billserver:
-    build:
-      context: ..
-      dockerfile: Docker/Dockerfile
-    container_name: billserver_app
-    restart: always
+    image: ghcr.io/novaprotocol/waterbillingsystem:latest
+    container_name: ws_app
+    restart: unless-stopped
     ports:
       - "7000:5005"
-    volumes:
-      - ../BillServer:/app
-      - billserver_cache:/app/.cache
     environment:
       - DEPLOYMENT_TYPE=PRODUCTION
       - DB_HOST=db
       - DB_PORT=3306
+      - CACHE_TYPE=SimpleCache
     env_file:
-      - ../BillServer/.env
+      - ../.env
     depends_on:
       db:
         condition: service_healthy
 
   phpmyadmin:
     image: phpmyadmin:latest
-    container_name: phpmyadmin_billserver
-    restart: always
+    container_name: ws_pma
+    restart: unless-stopped
     ports:
       - "7002:80"
     environment:
       PMA_HOST: db
+    depends_on:
+      - db
 
   docs:
-    build:
-      context: ..
-      dockerfile: Docker/Dockerfile.docs
-    container_name: billserver_docs
-    restart: always
+    image: python:3.14-slim
+    container_name: ws_docs
+    restart: unless-stopped
+    working_dir: /app
+    command: >
+      sh -c "
+        pip install -r requirements.txt --quiet &&
+        echo '==> Starting docs...' &&
+        exec mkdocs serve --dev-addr 0.0.0.0:8000
+      "
     ports:
       - "7001:8000"
     volumes:
       - ../documentations:/app
+    depends_on: []
 
 volumes:
   mysql_data:
-  billserver_cache:
