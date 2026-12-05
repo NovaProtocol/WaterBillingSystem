@@ -66,7 +66,7 @@ document.addEventListener('click', function (e) {
                 if (el && data[perm]) el.checked = true;
             });
             document.getElementById('edit-perm-active').checked = data.is_active;
-            document.getElementById('edit-staff-result').innerHTML = '';
+            document.getElementById('edit-staff-result').replaceChildren();
             openModal(document.getElementById('editStaffModal'));
         });
 });

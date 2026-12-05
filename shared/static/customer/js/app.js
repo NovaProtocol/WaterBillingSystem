@@ -513,7 +513,7 @@
   function renderPagination(container, current, total, cb) {
     var ul = typeof container === 'string' ? document.querySelector(container) : container;
     if (!ul) return;
-    ul.innerHTML = '';
+    ul.replaceChildren();
     if (total <= 1) {
       ul.style.display = 'none';
       return;

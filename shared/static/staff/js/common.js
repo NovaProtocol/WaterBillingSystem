@@ -32,7 +32,7 @@ function renderPagination(container, cp, tp, cb) {
   var ul = typeof container === 'string' ? document.querySelector(container) : container;
   if (!ul) return;
   var nav = ul.closest('nav');
-  ul.innerHTML = '';
+  ul.replaceChildren();
   if (tp <= 1) {
     if (nav) nav.style.display = 'none';
     return;
@@ -75,7 +75,7 @@ function customerAutocomplete(inputId, dropdownId, onSelect) {
       fetch(CUSTOMER_LOOKUP_URL + '?q=' + encodeURIComponent(q))
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          dropdown.innerHTML = '';
+          dropdown.replaceChildren();
           input.classList.remove('is-invalid');
           if (data && data.error === 'mixed_input') {
             input.classList.add('is-invalid');

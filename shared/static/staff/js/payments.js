@@ -25,7 +25,7 @@
             fetch(CUSTOMER_LOOKUP_URL + '?q=' + encodeURIComponent(q))
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
-                    dropdown.innerHTML = '';
+                    dropdown.replaceChildren();
                     if (data && data.error === 'mixed_input') {
                         dropdown.innerHTML = '<div class="item invalid-feedback d-block px-3 py-2 mb-0" style="font-size:0.82rem;">' + (data.message || 'Invalid search') + '</div>';
                         dropdown.style.display = '';

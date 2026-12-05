@@ -74,8 +74,8 @@
 
         if (!current && !history.length) {
           empty.style.display = 'block';
-          currentDiv.innerHTML = '';
-          historyDiv.innerHTML = '';
+          currentDiv.replaceChildren();
+          historyDiv.replaceChildren();
           return;
         }
         empty.style.display = 'none';
