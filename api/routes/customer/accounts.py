@@ -232,7 +232,7 @@ async def customer_info(
             selectinload(Billing.cashier),
         )
         .where(Billing.customer_number == customer_number)
-        .order_by(Billing.date_created.desc())
+        .order_by(Billing.id.desc())
     )
     all_bills = bills_result.scalars().all()
 

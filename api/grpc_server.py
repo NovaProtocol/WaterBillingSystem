@@ -222,7 +222,7 @@ class BillingServicer(billing_pb2_grpc.BillingServiceServicer):
                 result = await s.execute(
                     select(Billing)
                     .where(Billing.customer_number == request.customer_number)
-                    .order_by(desc(Billing.date_created))
+                    .order_by(desc(Billing.id))
                     .offset(offset)
                     .limit(size)
                 )
@@ -301,6 +301,8 @@ class BillingServicer(billing_pb2_grpc.BillingServiceServicer):
             page = request.page or 1
             size = request.size or 12
             offset = (page - 1) * size
+            from models import ApiKey, Staff
+
             async with session_factory()() as s:
                 total_res = await s.execute(
                     select(func.count())
@@ -309,22 +311,24 @@ class BillingServicer(billing_pb2_grpc.BillingServiceServicer):
                 )
                 total = total_res.scalar() or 0
                 result = await s.execute(
-                    select(MeterReading)
+                    select(MeterReading, Staff.name)
+                    .join(ApiKey, ApiKey.id == MeterReading.token_id, isouter=True)
+                    .join(Staff, Staff.id == ApiKey.staff_id, isouter=True)
                     .where(MeterReading.customer_number == request.customer_number)
                     .order_by(desc(MeterReading.timestamp))
                     .offset(offset)
                     .limit(size)
                 )
-                rows = result.scalars().all()
+                rows = result.all()
                 readings = []
-                for r in rows:
+                for r, reader_name in rows:
                     readings.append(
                         billing_pb2.ReadingRecord(
                             id=r.id,
                             customer_number=r.customer_number,
                             reading_value=float(r.reading_value or 0),
                             timestamp=int(r.timestamp.timestamp()) if r.timestamp else 0,
-                            reader_name="",
+                            reader_name=reader_name or "",
                         )
                     )
                 pages = max(1, (total + size - 1) // size) if size else 1

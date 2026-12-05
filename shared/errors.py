@@ -6,7 +6,7 @@ import uuid
 import grpc
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 try:
@@ -47,12 +47,20 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException):
     code_map = {400: "BAD_REQUEST", 401: "UNAUTHORIZED", 403: "FORBIDDEN", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 429: "TOO_MANY_REQUESTS"}
     code = code_map.get(exc.status_code, "HTTP_ERROR")
     msg = str(exc.detail) if exc.detail else "Error"
+    # A guard that sends the visitor to the login page raises an HTTPException carrying
+    # the Location header. Dropping that header turned a redirect into a 302 with no
+    # destination and no body, which a browser renders as a blank page.
+    headers = {"X-Request-ID": rid}
+    if exc.headers:
+        headers.update(exc.headers)
     # never leak internals, keep detail short
     if exc.status_code >= 500:
         _log("error", "http_exception", request, status_code=exc.status_code, error_code=code, exc_info=True)
     else:
         _log("warning", "http_error", request, status_code=exc.status_code, error_code=code)
-    return JSONResponse(_envelope(code, msg, rid), status_code=exc.status_code, headers={"X-Request-ID": rid})
+    if 300 <= exc.status_code < 400:
+        return Response(status_code=exc.status_code, headers=headers)
+    return JSONResponse(_envelope(code, msg, rid), status_code=exc.status_code, headers=headers)
 
 
 async def handle_validation_error(request: Request, exc: RequestValidationError):
