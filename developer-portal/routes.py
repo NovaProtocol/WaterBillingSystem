@@ -352,7 +352,9 @@ async def api_logs_clear(request: Request, _=Depends(require_superuser)):
     import glob
     import os as os_mod
 
-    for path in glob.glob("/var/log/app/*.db"):
+    from shared.logger import log_dir
+
+    for path in glob.glob(os_mod.path.join(log_dir(), "*.db")):
         try:
             os_mod.remove(path)
         except Exception as e:

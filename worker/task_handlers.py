@@ -391,7 +391,11 @@ async def _seed_data(
         target_months = current_months - month_offset
         y = target_months // 12
         m = target_months % 12 + 1
-        date_slots.append(datetime(y, m, 15))
+        # The 15th is the usual reading day, but the current month has not reached it on
+        # most seeding days: a reading dated later this month is a meter reading from the
+        # future, and every due date derived from it lands there too.
+        day = 15 if (y, m) != (now.year, now.month) or now.day >= 15 else max(1, now.day - 1)
+        date_slots.append(datetime(y, m, day))
 
     cashier_staff_ids: list[int] = []
     print(f"  > Creating {cashiers} cashier accounts...", flush=True)
@@ -970,10 +974,24 @@ async def _process_one_read(
         )
         new_value = round(float(prev.reading_value) + consumption, 1)
         reading_dt = now.replace(hour=rng.randint(8, 17), minute=rng.randint(0, 59))
+        # A reading records which key took it. A literal 1 assumed the first api_keys row
+        # still exists and still belongs to a reader, so after any key change the insert
+        # either failed on the foreign key or credited the wrong person.
+        token = (
+            await s.execute(
+                select(ApiKey.id)
+                .join(Staff, Staff.id == ApiKey.staff_id)
+                .where(ApiKey.is_active.is_(True), Staff.can_read_meters.is_(True))
+                .order_by(ApiKey.id)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if token is None:
+            return (0, 1)
         mr = MeterReading(
             customer_number=cnum,
             reading_value=new_value,
-            token_id=1,
+            token_id=token,
             timestamp=reading_dt,
             date_created=now,
             date_modified=now,

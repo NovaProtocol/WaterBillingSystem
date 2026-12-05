@@ -87,7 +87,7 @@ def submit_payment(
     unpaid_bills = (
         session.query(Billing)
         .filter_by(customer_number=customer_number, is_paid=False)
-        .order_by(Billing.date_created.asc())
+        .order_by(Billing.id.asc())
         .with_for_update()
         .all()
     )

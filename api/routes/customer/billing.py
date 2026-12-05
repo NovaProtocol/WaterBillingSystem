@@ -58,7 +58,7 @@ async def customer_billing(
         select(Billing)
         .options(selectinload(Billing.reading))
         .where(Billing.customer_number == customer_number)
-        .order_by(desc(Billing.date_created))
+        .order_by(desc(Billing.id))
         .offset((page - 1) * size)
         .limit(size)
     )
