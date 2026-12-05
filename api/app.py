@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import datetime
 import logging
 import os
 import sys
@@ -13,11 +12,10 @@ from sqlalchemy import text
 
 from shared.errors import install_error_handlers
 from shared.logger import attach_sqlite_logging
-from shared.middleware import CacheControlMiddleware, RequestIDMiddleware
+from shared.middleware import CacheControlMiddleware, RequestIDMiddleware, http_log
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger("api")
-http_logger = logging.getLogger("http")
 
 
 def require_env(*names):
@@ -130,31 +128,7 @@ def create_app() -> FastAPI:
         async with session_scope():
             return await call_next(request)
 
-    @app.middleware("http")
-    async def log_request(request: Request, call_next):
-        response = await call_next(request)
-        now = datetime.datetime.now(datetime.timezone.utc).strftime("%d/%b/%Y:%H:%M:%S %z")
-        referrer = request.headers.get("Referer", "-")
-        ua = request.headers.get("User-Agent", "-")
-        msg = (
-            f"{request.client.host if request.client else '-'} - - [{now}] "
-            f'"{request.method} {request.url.path} HTTP/{request.scope.get("http_version", "1.1")}" '
-            f"{response.status_code} {response.headers.get('content-length', '-')} "
-            f'"{referrer}" "{ua}"'
-        )
-        http_logger.info(
-            msg,
-            extra={
-                "http": {
-                    "method": request.method,
-                    "path": request.url.path,
-                    "status_code": response.status_code,
-                    "remote_addr": request.client.host if request.client else None,
-                    "container": request.headers.get("X-Container-Name", "-"),
-                }
-            },
-        )
-        return response
+    app.middleware("http")(http_log())
 
     attach_sqlite_logging("api")
 

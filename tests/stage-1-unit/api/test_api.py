@@ -18,8 +18,14 @@ class TestApi:
         r = client.get("/api/customer/count")
         assert r.status_code == 401
 
-    def test_internal_key(self, client):
+    def test_internal_key_needs_staff_context(self, client):
+        # The blanket internal-key bypass is gone: a perm-checked route demands
+        # the portal forward X-Staff-ID, otherwise it is 403 rather than 200.
         r = client.get("/api/customer/count", headers={"X-Internal-API-Key": "test"})
+        assert r.status_code == 403
+
+    def test_internal_key_on_a_permless_route(self, client):
+        r = client.get("/api/health", headers={"X-Internal-API-Key": "test"})
         assert r.status_code == 200
 
     def test_openapi(self, client):

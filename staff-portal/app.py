@@ -1,4 +1,3 @@
-import datetime
 import logging
 import os
 import sys
@@ -10,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from shared.config import shared_static_dir
 from shared.errors import install_error_handlers
 from shared.logger import attach_sqlite_logging
-from shared.middleware import CacheControlMiddleware, RequestIDMiddleware
+from shared.middleware import CacheControlMiddleware, RequestIDMiddleware, http_log
 
 _TITLES = {
     400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found",
@@ -37,16 +36,6 @@ app.mount("/static", StaticFiles(directory=shared_static_dir()), name="static")
 
 _DEBUG_DEPLOY = os.environ.get("DEPLOYMENT_TYPE", "").lower() in ("debug", "development")
 
-
-def _datetimeformat(ts):
-    if ts:
-        try:
-            return datetime.datetime.strptime(str(ts)[:19], "%Y-%m-%d %H:%M:%S").strftime(
-                "%Y-%m-%d %H:%M"
-            )
-        except ValueError:
-            return ""
-    return ""
 
 
 import routes
@@ -81,7 +70,6 @@ def _err(request: Request, code: int, title: str, msg: str):
 
 attach_sqlite_logging("staff-portal")
 
-http_logger = logging.getLogger("http")
 
 
 @app.middleware("http")
@@ -96,28 +84,4 @@ async def staff_session_middleware(request: Request, call_next):
     return response
 
 
-@app.middleware("http")
-async def log_request(request: Request, call_next):
-    response = await call_next(request)
-    now = datetime.datetime.now(datetime.timezone.utc).strftime("%d/%b/%Y:%H:%M:%S %z")
-    referrer = request.headers.get("Referer", "-")
-    ua = request.headers.get("User-Agent", "-")
-    msg = (
-        f"{request.client.host if request.client else '-'} - - [{now}] "
-        f'"{request.method} {request.url.path} HTTP/{request.scope.get("http_version", "1.1")}" '
-        f"{response.status_code} {response.headers.get('content-length', '-')} "
-        f'"{referrer}" "{ua}"'
-    )
-    http_logger.info(
-        msg,
-        extra={
-            "http": {
-                "method": request.method,
-                "path": request.url.path,
-                "status_code": response.status_code,
-                "remote_addr": request.client.host if request.client else None,
-                "container": request.headers.get("X-Container-Name", "-"),
-            }
-        },
-    )
-    return response
+app.middleware("http")(http_log())
