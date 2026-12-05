@@ -1,0 +1,9 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "extraPaths": [".", "shared", "api"],
+  "include": ["shared", "api", "customer-portal", "staff-portal", "developer-portal", "landing-page", "webhook-container", "worker", "tests"],
+  "exclude": ["**/.venv", "**/__pycache__", "**/node_modules"],
+  "reportMissingImports": "error"
+}

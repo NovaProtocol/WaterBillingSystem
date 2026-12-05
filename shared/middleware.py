@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import datetime
+import logging
 import uuid
+from collections.abc import Awaitable, Callable
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
@@ -128,3 +131,44 @@ class CacheControlMiddleware(BaseHTTPMiddleware):
             return response
         response.headers["Cache-Control"] = _cache_control_for(request.url.path)
         return response
+
+
+RequestHandler = Callable[[Request], Awaitable[Response]]
+HttpLog = Callable[[Request, RequestHandler], Awaitable[Response]]
+
+
+def http_log() -> HttpLog:
+    """One combined-format log line per request, plus structured fields.
+
+    Every service in this stack wrote its own copy of this. The shape is the
+    nginx combined log so an existing log reader keeps working, and the ``extra``
+    block is what the structured collector reads.
+    """
+    logger = logging.getLogger("http")
+
+    async def log_request(request: Request, call_next: RequestHandler) -> Response:
+        response = await call_next(request)
+        now = datetime.datetime.now(datetime.timezone.utc).strftime("%d/%b/%Y:%H:%M:%S %z")
+        referrer = request.headers.get("Referer", "-")
+        ua = request.headers.get("User-Agent", "-")
+        msg = (
+            f"{request.client.host if request.client else '-'} - - [{now}] "
+            f'"{request.method} {request.url.path} HTTP/{request.scope.get("http_version", "1.1")}" '
+            f"{response.status_code} {response.headers.get('content-length', '-')} "
+            f'"{referrer}" "{ua}"'
+        )
+        logger.info(
+            msg,
+            extra={
+                "http": {
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status_code": response.status_code,
+                    "remote_addr": request.client.host if request.client else None,
+                    "container": request.headers.get("X-Container-Name", "-"),
+                }
+            },
+        )
+        return response
+
+    return log_request
