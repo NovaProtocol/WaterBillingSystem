@@ -16,7 +16,7 @@
         closeModal('generateKeyModal');
         document.getElementById('generatedKey').value = resp.key;
         var qr = document.getElementById('qrcode');
-        qr.innerHTML = '';
+        qr.replaceChildren();
         new QRCode(qr, { text: resp.key, width: 180, height: 180 });
         openModal('keyResultModal');
         form.reset();
@@ -86,7 +86,7 @@
     if (qrBtn) {
       document.getElementById('generatedKey').value = qrBtn.dataset.key;
       var qr = document.getElementById('qrcode');
-      qr.innerHTML = '';
+      qr.replaceChildren();
       new QRCode(qr, { text: qrBtn.dataset.key, width: 180, height: 180 });
       openModal('keyResultModal');
       return;
