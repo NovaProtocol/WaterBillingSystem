@@ -18,7 +18,11 @@ except ImportError:
 
 
 def _request_id(request: Request) -> str:
-    return getattr(request.state, "request_id", None) or request.headers.get("X-Request-ID") or uuid.uuid4().hex
+    return (
+        getattr(request.state, "request_id", None)
+        or request.headers.get("X-Request-ID")
+        or uuid.uuid4().hex
+    )
 
 
 def _log(level: str, event: str, request: Request, **kw):
@@ -31,7 +35,9 @@ def _log(level: str, event: str, request: Request, **kw):
             return rid
         except Exception:
             pass
-    logging.getLogger("app").log(getattr(logging, level.upper(), logging.INFO), "%s %s", event, extra)
+    logging.getLogger("app").log(
+        getattr(logging, level.upper(), logging.INFO), "%s %s", event, extra
+    )
     return rid
 
 
@@ -44,7 +50,14 @@ def _envelope(code: str, message: str, request_id: str, details=None):
 
 async def handle_http_exception(request: Request, exc: StarletteHTTPException):
     rid = _request_id(request)
-    code_map = {400: "BAD_REQUEST", 401: "UNAUTHORIZED", 403: "FORBIDDEN", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 429: "TOO_MANY_REQUESTS"}
+    code_map = {
+        400: "BAD_REQUEST",
+        401: "UNAUTHORIZED",
+        403: "FORBIDDEN",
+        404: "NOT_FOUND",
+        405: "METHOD_NOT_ALLOWED",
+        429: "TOO_MANY_REQUESTS",
+    }
     code = code_map.get(exc.status_code, "HTTP_ERROR")
     msg = str(exc.detail) if exc.detail else "Error"
     # A guard that sends the visitor to the login page raises an HTTPException carrying
@@ -55,7 +68,14 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException):
         headers.update(exc.headers)
     # never leak internals, keep detail short
     if exc.status_code >= 500:
-        _log("error", "http_exception", request, status_code=exc.status_code, error_code=code, exc_info=True)
+        _log(
+            "error",
+            "http_exception",
+            request,
+            status_code=exc.status_code,
+            error_code=code,
+            exc_info=True,
+        )
     else:
         _log("warning", "http_error", request, status_code=exc.status_code, error_code=code)
     if 300 <= exc.status_code < 400:
@@ -66,8 +86,14 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException):
 async def handle_validation_error(request: Request, exc: RequestValidationError):
     rid = _request_id(request)
     _log("warning", "validation_error", request, status_code=400, error_code="VALIDATION_ERROR")
-    details = [{"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")} for e in exc.errors()]
-    return JSONResponse(_envelope("VALIDATION_ERROR", "Validation failed", rid, details=details), status_code=400, headers={"X-Request-ID": rid})
+    details = [
+        {"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")} for e in exc.errors()
+    ]
+    return JSONResponse(
+        _envelope("VALIDATION_ERROR", "Validation failed", rid, details=details),
+        status_code=400,
+        headers={"X-Request-ID": rid},
+    )
 
 
 async def handle_grpc_error(request: Request, exc: grpc.aio.AioRpcError):
@@ -83,14 +109,34 @@ async def handle_grpc_error(request: Request, exc: grpc.aio.AioRpcError):
     }
     status, code = mapping.get(exc.code(), (503, "UPSTREAM_UNAVAILABLE"))
     msg = exc.details() or "Upstream unavailable"
-    _log("error", "grpc_upstream_failed", request, status_code=status, error_code=code, grpc_code=str(exc.code()))
-    return JSONResponse(_envelope(code, msg, rid), status_code=status, headers={"X-Request-ID": rid})
+    _log(
+        "error",
+        "grpc_upstream_failed",
+        request,
+        status_code=status,
+        error_code=code,
+        grpc_code=str(exc.code()),
+    )
+    return JSONResponse(
+        _envelope(code, msg, rid), status_code=status, headers={"X-Request-ID": rid}
+    )
 
 
 async def handle_generic_exception(request: Request, exc: Exception):
     rid = _request_id(request)
-    _log("error", "unhandled_exception", request, status_code=500, error_code="INTERNAL_ERROR", exc_info=True)
-    return JSONResponse(_envelope("INTERNAL_ERROR", "Internal server error", rid), status_code=500, headers={"X-Request-ID": rid})
+    _log(
+        "error",
+        "unhandled_exception",
+        request,
+        status_code=500,
+        error_code="INTERNAL_ERROR",
+        exc_info=True,
+    )
+    return JSONResponse(
+        _envelope("INTERNAL_ERROR", "Internal server error", rid),
+        status_code=500,
+        headers={"X-Request-ID": rid},
+    )
 
 
 def install_error_handlers(app):
