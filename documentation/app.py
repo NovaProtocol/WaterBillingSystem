@@ -1,9 +1,8 @@
-import logging
 import os
 import sys
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 
 from shared.logger import attach_sqlite_logging

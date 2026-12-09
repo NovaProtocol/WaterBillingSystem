@@ -12,7 +12,6 @@ from sqlalchemy import func, select
 
 router = APIRouter(prefix="/api")
 from db_async import session
-from utils import require_staff
 from models import (
     ApiKey,
     BackgroundTask,
@@ -25,6 +24,7 @@ from models import (
     Staff,
     XenditTransaction,
 )
+from utils import require_staff
 
 logger = logging.getLogger("api")
 

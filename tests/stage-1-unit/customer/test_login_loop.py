@@ -11,6 +11,7 @@ LONG_SECRET = "test-secret-32-chars-long-enough-0123456789abcdef"
 os.environ["SECRET_KEY"] = LONG_SECRET
 
 import api_client  # noqa: E402
+
 from shared.wbs_jwt import create_customer_token  # noqa: E402
 
 
