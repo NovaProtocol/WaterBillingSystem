@@ -5,7 +5,12 @@ exclude = ["__pycache__", ".venv", "shared/proto_gen", "documentation/site", "Me
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W", "C90"]
-ignore = ["E402", "E501", "F401", "F841", "W291", "W293", "C901", "I001"]
+ignore = ["E402", "E501", "W291", "W293", "C901"]
+
+[tool.ruff.lint.per-file-ignores]
+# last_receipt is read from the form and never compared. Left in place, flagged in the audit.
+"api/routes/customer/accounts.py" = ["F841"]
+"landing-page/routes.py" = ["F841"]
 
 [tool.ruff.format]
 exclude = ["__pycache__", ".venv", "shared/proto_gen", "documentation/site", "MeterReadingApp"]
@@ -19,3 +24,4 @@ explicit_package_bases = true
 namespace_packages = true
 exclude = "MeterReadingApp"
 disable_error_code = "union-attr,arg-type,operator,var-annotated,assignment,attr-defined,no-untyped-def,misc,return,call-arg,dict-item,has-type,index,operator,union-attr"
+

@@ -29,10 +29,9 @@ class TestBillingReadingEager:
         """Accessing .reading on a plain fetched row must not trigger lazy I/O."""
         import asyncio
 
+        from models import Base
         from sqlalchemy import select
         from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-        from models import Base
 
         async def _run():
             engine = create_async_engine("sqlite+aiosqlite:///:memory:")

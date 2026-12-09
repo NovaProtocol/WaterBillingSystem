@@ -2,7 +2,7 @@ import logging
 import os
 import sys
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 
 from shared.errors import install_error_handlers
 from shared.logger import attach_sqlite_logging

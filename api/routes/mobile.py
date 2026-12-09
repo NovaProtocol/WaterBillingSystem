@@ -16,9 +16,10 @@ import os
 from db_async import session
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
-from models import ApiKey, Config as AppConfig, Customer, MeterReading, NfcTag, Staff
-from pydantic import BaseModel
+from models import ApiKey, Customer, MeterReading, NfcTag, Staff
+from models import Config as AppConfig
 from pricing import DUE_DAYS, LATE_PENALTY, PRICING_TIERS
+from pydantic import BaseModel
 from sqlalchemy import desc, select
 from sqlalchemy.orm import joinedload
 from utils import get_staff_id, require_staff

@@ -2,7 +2,6 @@ import threading
 import time
 
 import pytest
-
 import support
 
 support.apply()

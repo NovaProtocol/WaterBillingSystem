@@ -26,11 +26,11 @@ MARKER = "marker: the real cause"
 
 @pytest.mark.asyncio
 async def test_error_detail_survives(monkeypatch):
+    import db_async
     import grpc
     import grpc.aio as grpc_aio
-
-    import db_async
     import grpc_server
+
     from shared.proto_gen import billing_pb2, billing_pb2_grpc
 
     def _boom():

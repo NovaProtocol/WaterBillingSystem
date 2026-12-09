@@ -1,7 +1,6 @@
 import os
 
 import pytest
-
 import support
 
 support.apply(db='api')
