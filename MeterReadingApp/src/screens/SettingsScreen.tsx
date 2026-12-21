@@ -14,6 +14,10 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/types/navigation';
 
+function reportResetFailure(error: unknown): void {
+  console.warn('[settings] reset failed:', error);
+}
+
 export default function SettingsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [serverIp, setServerIp] = useState('');
@@ -78,7 +82,7 @@ export default function SettingsScreen() {
     try {
       await deleteAllData();
     } catch (e) {
-      console.warn('[settings] reset failed:', e);
+      reportResetFailure(e);
     }
     setResetting(false);
     setShowResetConfirm(false);

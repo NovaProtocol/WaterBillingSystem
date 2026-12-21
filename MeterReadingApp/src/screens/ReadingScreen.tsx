@@ -75,7 +75,7 @@ export default function ReadingScreen({}: Props) {
       if (cached && fetchedAt) {
         const age = Date.now() - parseInt(fetchedAt, 10);
         if (age < 24 * 60 * 60 * 1000) {
-          try { setPricingTiers(JSON.parse(cached)); return; } catch {}
+          try { setPricingTiers(JSON.parse(cached)); return; } catch (error) { void error; /* stale cache, fetch fresh */ }
         }
       }
       const serverUrl = await getConfig('serverUrl');
@@ -358,6 +358,7 @@ export default function ReadingScreen({}: Props) {
 
 async function checkServerReachable(serverUrl: string | null, _apiKey: string | null): Promise<boolean> {
   if (!serverUrl) return false;
+  let reachable = false;
   try {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), 5000);
@@ -366,10 +367,11 @@ async function checkServerReachable(serverUrl: string | null, _apiKey: string | 
       signal: controller.signal,
     });
     clearTimeout(id);
-    return res.ok;
-  } catch {
-    return false;
+    reachable = res.ok;
+  } catch (error) {
+    void error; /* unreachable server, reported by returning false */
   }
+  return reachable;
 }
 
 function computeBill(

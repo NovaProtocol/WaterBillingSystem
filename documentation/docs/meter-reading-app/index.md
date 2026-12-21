@@ -29,14 +29,14 @@ graph TB
  NAV --> MAP["MapScreen"]
  NAV --> SETT["SettingsScreen"]
 
- HOME -- "CustomerCountCard" --> DB
- HOME -- "CustomerFilterBar" --> DB
- HOME -- "UnreadListModal" --> DB
- READ -- "NfcScanner" --> NFC_HW
- READ -- "ReadingInput" --> DB
- READ -- "BillEstimateCard" --> PRICING
- SETT -- "QrScanner" --> CAM
- MAP -- "Leaflet WebView" --> DB
+ HOME -->|"CustomerCountCard"| DB
+ HOME -->|"CustomerFilterBar"| DB
+ HOME -->|"UnreadListModal"| DB
+ READ -->|"NfcScanner"| NFC_HW
+ READ -->|"ReadingInput"| DB
+ READ -->|"BillEstimateCard"| PRICING
+ SETT -->|"QrScanner"| CAM
+ MAP -->|"Leaflet WebView"| DB
 
  SYNC["useSync() Hook"] --> DB
  SYNC --> BILL_SRV["BillServer API"]

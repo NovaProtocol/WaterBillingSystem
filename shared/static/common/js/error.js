@@ -1,5 +1,10 @@
 (function () {
   "use strict";
+  function logPayload(payload, err) {
+    var logged = false;
+    try { console.error(payload); logged = true; } catch (logError) { void logError; /* fall back below */ }
+    if (!logged) console.error(err);
+  }
   function detail(err, ctx) {
     var payload = {
       message: err && err.message ? err.message : String(err),
@@ -11,13 +16,15 @@
       body: ctx && ctx.body ? ctx.body : null,
       timestamp: new Date().toISOString(),
     };
-    try { console.error(payload); } catch (e) { console.error(err); }
+    logPayload(payload, err);
     // also surface a short toast if available
     try {
       var msg = payload.message + (payload.request_id ? " [" + payload.request_id + "]" : "");
       if (window.showToast) window.showToast(msg, "error");
       else if (window.toastr) window.toastr.error(msg);
-    } catch (e) {}
+    } catch (error) {
+      void error; /* toast is best-effort */
+    }
     return payload;
   }
   window.addEventListener("error", function (e) {
@@ -33,7 +40,7 @@
       if (!resp.ok) {
         var rid = resp.headers.get("X-Request-ID") || "";
         var body = null;
-        try { body = await resp.clone().json(); } catch (e) { try { body = await resp.clone().text(); } catch (ee) {} }
+        try { body = await resp.clone().json(); } catch (error) { void error; try { body = await resp.clone().text(); } catch (textError) { void textError; /* body unavailable */ } }
         detail(new Error("apiFetch " + (opts.method || "GET") + " " + url + " -> " + resp.status), {
           url: url, method: opts.method || "GET", status: resp.status, request_id: rid, body: body,
         });

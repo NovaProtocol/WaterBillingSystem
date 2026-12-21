@@ -47,6 +47,10 @@ const MIGRATIONS = [
   'ALTER TABLE nfc_enrollments RENAME COLUMN tag_id TO uid',
 ];
 
+function reportInitFailure(error: unknown): void {
+  console.warn('[db] init failed:', error);
+}
+
 async function initDb(): Promise<DB | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
     let d: DB | null = null;
@@ -54,13 +58,13 @@ async function initDb(): Promise<DB | null> {
       d = open({ name: 'meterreading.db' });
       await d.execute(SCHEMA);
       for (const sql of MIGRATIONS) {
-        try { await d.execute(sql); } catch { /* already exists */ }
+        try { await d.execute(sql); } catch (error) { void error; /* already exists */ }
       }
       return d;
     } catch (e) {
-      if (attempt === 0) console.warn('[db] init failed:', e);
-      try { d?.close(); } catch { /* ignore */ }
-      try { d?.delete(); } catch { /* ignore */ }
+      if (attempt === 0) reportInitFailure(e);
+      try { d?.close(); } catch (error) { void error; /* best-effort cleanup */ }
+      try { d?.delete(); } catch (error) { void error; /* best-effort cleanup */ }
     }
   }
   return null;
@@ -79,8 +83,8 @@ export function closeAndResetDb(): void {
   db = null;
   initFailedAt = 0;
   if (oldDb) {
-    try { oldDb.close(); } catch { /* ignore */ }
-    try { oldDb.delete(); } catch { /* ignore */ }
+    try { oldDb.close(); } catch (error) { void error; /* best-effort cleanup */ }
+    try { oldDb.delete(); } catch (error) { void error; /* best-effort cleanup */ }
   }
 }
 
@@ -106,9 +110,9 @@ export async function deleteAllData(): Promise<void> {
   if (oldDb) {
     try {
       await oldDb.execute('DROP TABLE IF EXISTS nfc_enrollments; DROP TABLE IF EXISTS nfc_cache; DROP TABLE IF EXISTS readings; DROP TABLE IF EXISTS customers;');
-    } catch { /* ignore */ }
-    try { oldDb.close(); } catch { /* ignore */ }
-    try { oldDb.delete(); } catch { /* ignore */ }
+    } catch (error) { void error; /* best-effort cleanup */ }
+    try { oldDb.close(); } catch (error) { void error; /* best-effort cleanup */ }
+    try { oldDb.delete(); } catch (error) { void error; /* best-effort cleanup */ }
   }
   onResetData?.();
 }

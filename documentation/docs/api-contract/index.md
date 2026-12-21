@@ -486,8 +486,8 @@ Create a Xendit payment session for online payment. The `xendit_fee` from the se
 {
  "amount": 724.0,
  "payment_method": "gcash_ewallet",
- "success_url": "https://example.com/success",
- "cancel_url": "https://example.com/cancel"
+ "success_url": "https://example.test/success",
+ "cancel_url": "https://example.test/cancel"
 }
 ```
 
@@ -822,7 +822,7 @@ Create staff account.
  "username": "cashier1",
  "password": "securepass",
  "name": "Cashier One",
- "email": "cashier1@example.com",
+ "email": "cashier1@example.test",
  "contact_number": "09123456789",
  "can_read_meters": false,
  "can_accept_payment": true,

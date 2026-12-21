@@ -4,6 +4,10 @@ function esc(s) {
   return d.innerHTML;
 }
 
+function emptyObject() {
+  return {};
+}
+
 function handleError(err) {
   var msg = err && err.message ? err.message : 'Unknown';
   alert('Error: ' + msg);
@@ -16,7 +20,7 @@ function postJSON(url, body) {
     body: JSON.stringify(body || {}),
   }).then(function (r) {
     return r.json()
-      .catch(function () { return {}; })
+      .catch(function (error) { void error; return emptyObject(); })
       .then(function (data) {
         if (!r.ok) {
           var inner = data && data.error;

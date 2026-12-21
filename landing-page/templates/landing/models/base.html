@@ -212,8 +212,8 @@
                         <a href="tel:+639000000000" class="btn btn-bill w-100 mb-2">
                             <i class="fas fa-phone me-2"></i>+639000000000
                         </a>
-                        <a href="mailto:info@example.com" class="btn btn-outline w-100">
-                            <i class="fas fa-envelope me-2"></i>info@example.com
+                        <a href="mailto:info@example.test" class="btn btn-outline w-100">
+                            <i class="fas fa-envelope me-2"></i>info@example.test
                         </a>
                     </div>
                 </div>
@@ -312,6 +312,10 @@ document.addEventListener('DOMContentLoaded', function () {
     var fullscreenBtn = document.getElementById('pano-fullscreen-btn');
     if (container) {
         var panoImg = container.getAttribute('data-pano');
+        function reportPanoFailure(error) {
+            console.warn('360 viewer failed to load:', error);
+        }
+
         if (panoImg) {
             try {
                 window.panoViewer = new PhotoSphereViewer.Viewer({
@@ -325,7 +329,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (window.panoViewer) window.panoViewer.setFullscreen(true);
                 });
             } catch(e) {
-                console.warn('360 viewer failed to load:', e);
+                reportPanoFailure(e);
             }
         }
     }

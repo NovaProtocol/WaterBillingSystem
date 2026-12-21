@@ -3,6 +3,10 @@
 
   var refreshTimer = null;
 
+  function reportLogsFailure(error) {
+    console.warn('[logs] request failed', error);
+  }
+
   function esc(s) {
     var d = document.createElement('div');
     d.textContent = s == null ? '' : String(s);
@@ -17,7 +21,7 @@
     fetch('/developer/api/logs?' + params.toString())
       .then(function (r) { return r.json(); })
       .then(function (res) { renderLogs(res.data || []); })
-      .catch(function () {});
+      .catch(reportLogsFailure);
   }
 
   function renderLogs(rows) {
@@ -45,7 +49,7 @@
     if (!confirm('Clear all log entries from all services?')) return;
     fetch('/developer/api/logs/clear', { method: 'POST' })
       .then(function () { loadLogs(); })
-      .catch(function () {});
+      .catch(reportLogsFailure);
   }
 
   window.loadLogs = loadLogs;

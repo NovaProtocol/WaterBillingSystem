@@ -65,6 +65,10 @@
 <script>
     var customerData = null;
     var lastReceipt = '';
+
+    function emptyObject() {
+        return {};
+    }
     var DEBUG = {% if config.get('DEBUG_ENABLED') %}true{% else %}false{% endif %};
 
     function showLookup(show) {
@@ -78,7 +82,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
         }).then(function (r) {
-            return r.json().catch(function () { return {}; }).then(function (data) {
+            return r.json().catch(function (error) { void error; return emptyObject(); }).then(function (data) {
                 if (!r.ok) {
                     var inner = data && data.error;
                     throw new Error((inner && (inner.message || inner)) || 'Request failed.');

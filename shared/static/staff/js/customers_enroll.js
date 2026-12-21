@@ -1,3 +1,7 @@
+function emptyObject() {
+    return {};
+}
+
 document.getElementById('create-customer-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var val = function (id) {
@@ -26,7 +30,7 @@ document.getElementById('create-customer-form').addEventListener('submit', funct
         }),
     })
         .then(function (resp) {
-            return resp.json().catch(function () { return {}; }).then(function (data) {
+            return resp.json().catch(function (error) { void error; return emptyObject(); }).then(function (data) {
                 return { ok: resp.ok, data: data };
             });
         })

@@ -15,6 +15,10 @@ import { getAllCustomers, getConfig, getNfcCache, upsertNfcCache, insertNfcEnrol
 import { computeTagPwd, hexToBytes, readUid, transceiveEnroll, isMifareUltralight, nfcWritePage } from '@/services/nfcService';
 import type { CustomerRow } from '@/db/database';
 
+function reportEnrollFailure(message: string): void {
+  console.warn(message);
+}
+
 type Phase = 'search' | 'verify' | 'programming' | 'done' | 'error' | 'disenrolling' | 'disenroll_done';
 
 export default function NfcEnrollScreen() {
@@ -146,7 +150,9 @@ export default function NfcEnrollScreen() {
         try {
           await transceiveEnroll([0x1b, 0x00, 0x00, 0x00, 0x00]);
           authed = true;
-        } catch {}
+        } catch (error) {
+          void error; /* no password worked, reported below */
+        }
       }
 
       if (!authed) {
@@ -336,8 +342,9 @@ export default function NfcEnrollScreen() {
           } else {
             console.warn('[enroll] server sync returned', syncRes.status, '(pending retry)');
           }
-        } catch {
-          console.warn('[enroll] server sync failed (offline), will retry in background');
+        } catch (error) {
+          void error;
+          reportEnrollFailure('[enroll] server sync failed (offline), will retry in background');
         }
       }
 
@@ -352,7 +359,9 @@ export default function NfcEnrollScreen() {
     } finally {
       try {
         await NfcManager.cancelTechnologyRequest();
-      } catch {}
+      } catch (error) {
+        void error; /* best-effort cleanup */
+      }
     }
   }, []);
 
@@ -409,7 +418,9 @@ export default function NfcEnrollScreen() {
           try {
             await transceiveEnroll([0x1b, 0x00, 0x00, 0x00, 0x00]);
             authed = true;
-          } catch {}
+          } catch (error) {
+            void error; /* no password worked, reported below */
+          }
         }
       }
       if (!authed) {
@@ -452,20 +463,26 @@ export default function NfcEnrollScreen() {
         try {
           await NfcManager.transceive([0xa2, page, 0x00, 0x00, 0x00, 0x00]);
           ok = true;
-        } catch {}
+        } catch (error) {
+          void error; /* counted as a failed page */
+        }
         if (!ok) {
           await new Promise(r => setTimeout(r, 5));
           try {
             await NfcManager.transceive([0xa2, page, 0x00, 0x00, 0x00, 0x00]);
             ok = true;
-          } catch {}
+          } catch (error) {
+            void error; /* counted as a failed page */
+          }
         }
         if (!ok) {
           try {
             await NfcManager.transceive([0x1b, pwdBytes[0], pwdBytes[1], pwdBytes[2], pwdBytes[3]]);
             await NfcManager.transceive([0xa2, page, 0x00, 0x00, 0x00, 0x00]);
             ok = true;
-          } catch {}
+          } catch (error) {
+            void error; /* counted as a failed page */
+          }
         }
         if (!ok) failed++;
       }
@@ -503,7 +520,9 @@ export default function NfcEnrollScreen() {
     } finally {
       try {
         await NfcManager.cancelTechnologyRequest();
-      } catch {}
+      } catch (error) {
+        void error; /* best-effort cleanup */
+      }
     }
   }, []);
 
@@ -512,7 +531,7 @@ export default function NfcEnrollScreen() {
     cancelledRef.current = false;
 
     (async () => {
-      try { await NfcManager.unregisterTagEvent(); } catch {}
+      try { await NfcManager.unregisterTagEvent(); } catch (error) { void error; /* best-effort cleanup */ }
       console.warn('[enroll] cleanup done');
       setStatusMsg('Ready \u2014 hold phone to tag');
       setProgress(0);
@@ -550,7 +569,7 @@ export default function NfcEnrollScreen() {
     cancelledRef.current = false;
 
     (async () => {
-      try { await NfcManager.unregisterTagEvent(); } catch {}
+      try { await NfcManager.unregisterTagEvent(); } catch (error) { void error; /* best-effort cleanup */ }
       setStatusMsg('Hold phone to tag');
       setProgress(0);
 

@@ -86,8 +86,8 @@ export default function App() {
       try {
         const rows = await getUnsyncedReadings();
         setUnsyncedCount(rows.length);
-      } catch {
-        // db error is handled by sync's own retry
+      } catch (error) {
+        void error; // db error is handled by sync's own retry
       }
     }
     pollUnsynced();

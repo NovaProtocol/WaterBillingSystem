@@ -5,6 +5,10 @@
   var taskMessages = {};
   var lastSnapshot = '';
 
+  function reportTasksFailure(error) {
+    console.warn('[tasks] poll failed', error);
+  }
+
   function taskHtml(task, isCurrent) {
     var color = statusColor[task.status] || '#6c757d';
     var icon = task.status === 'running' ? 'fa-spinner fa-pulse'
@@ -84,7 +88,7 @@
         history.forEach(function (t) { h += taskHtml(t, false); });
         historyDiv.innerHTML = h;
       })
-      .catch(function () {});
+      .catch(reportTasksFailure);
   }
 
   setInterval(pollTasks, 3000);

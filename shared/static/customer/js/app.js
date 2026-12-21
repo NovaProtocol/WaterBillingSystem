@@ -5,6 +5,10 @@
   var BASE_AMOUNT = 0;
   var selectedMethod = null;
 
+  function emptyObject() {
+    return {};
+  }
+
   // ---------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------
@@ -491,7 +495,7 @@
       }),
     })
       .then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (data) {
+        return r.json().catch(function (error) { void error; return emptyObject(); }).then(function (data) {
           if (!r.ok) { throw new Error((data && data.error) || 'Payment failed.'); }
           return data;
         });

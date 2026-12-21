@@ -9,6 +9,10 @@ import {
   isMifareUltralight,
 } from '@/services/nfcService';
 
+function reportScanFailure(message: string): void {
+  console.warn(message);
+}
+
 interface NfcScannerProps {
   onTag: (customerNumber: string) => void;
   onError: (msg: string) => void;
@@ -97,8 +101,9 @@ export default function NfcScanner({ onTag, onError }: NfcScannerProps) {
             await NfcManager.transceive([0x1b, ...hexToBytes(computedPwd)]);
             console.warn('[scan] computed PWD ok');
             authOk = true;
-          } catch {
-            console.warn('[scan] computed PWD failed');
+          } catch (error) {
+            void error;
+            reportScanFailure('[scan] computed PWD failed');
           }
 
           if (!authOk && cacheEntry.password && cacheEntry.password !== computedPwd) {
@@ -106,8 +111,9 @@ export default function NfcScanner({ onTag, onError }: NfcScannerProps) {
               await NfcManager.transceive([0x1b, ...hexToBytes(cacheEntry.password)]);
               console.warn('[scan] cached PWD ok');
               authOk = true;
-            } catch {
-              console.warn('[scan] cached PWD failed');
+            } catch (error) {
+              void error;
+              reportScanFailure('[scan] cached PWD failed');
             }
           }
 
@@ -116,8 +122,9 @@ export default function NfcScanner({ onTag, onError }: NfcScannerProps) {
               await NfcManager.transceive([0x1b, 0xff, 0xff, 0xff, 0xff]);
               console.warn('[scan] factory PWD (FFFF) ok');
               authOk = true;
-            } catch {
-              console.warn('[scan] factory PWD (FFFF) failed');
+            } catch (error) {
+              void error;
+              reportScanFailure('[scan] factory PWD (FFFF) failed');
             }
           }
 
@@ -126,8 +133,9 @@ export default function NfcScanner({ onTag, onError }: NfcScannerProps) {
               await NfcManager.transceive([0x1b, 0x00, 0x00, 0x00, 0x00]);
               console.warn('[scan] factory PWD (0000) ok');
               authOk = true;
-            } catch {
-              console.warn('[scan] factory PWD (0000) failed');
+            } catch (error) {
+              void error;
+              reportScanFailure('[scan] factory PWD (0000) failed');
             }
           }
 
@@ -162,8 +170,9 @@ export default function NfcScanner({ onTag, onError }: NfcScannerProps) {
             console.warn('[scan] verified ok, returning customer:', customerNumber);
             onTagRef.current(customerNumber);
           }
-        } catch {
-          console.warn('[scan] session released, re-entering loop...');
+        } catch (error) {
+          void error;
+          reportScanFailure('[scan] session released, re-entering loop...');
         } finally {
           processingRef.current = false;
           await NfcManager.cancelTechnologyRequest().catch(() => {});
