@@ -1,20 +1,19 @@
 site_name: Water Billing System
 site_description: "Documentation for the water billing platform: meter reading, billing, payments, customer management"
-site_author: NovaProtocol
+site_url: https://novaprotocol.github.io/WaterBillingSystem/
 repo_url: https://github.com/NovaProtocol/WaterBillingSystem
 repo_name: NovaProtocol/WaterBillingSystem
 edit_uri: edit/main/documentation/docs/
 
 theme:
   name: material
+  custom_dir: overrides
   palette:
     primary: custom
     accent: custom
   icon:
     repo: fontawesome/brands/github
-  font:
-    text: Segoe UI
-    code: Cascadia Code
+  font: false
   features:
     - navigation.tabs
     - navigation.sections
@@ -31,6 +30,9 @@ extra:
 
 extra_css:
   - assets/extra.css
+
+extra_javascript:
+  - assets/mermaid.min.js
 
 markdown_extensions:
   - admonition
@@ -54,10 +56,6 @@ markdown_extensions:
 
 plugins:
   - search
-  - glightbox
-
-extra_javascript:
-  - https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js
 
 nav:
   - Home: index.md

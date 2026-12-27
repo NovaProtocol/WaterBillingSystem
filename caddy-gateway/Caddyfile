@@ -26,10 +26,6 @@
 		reverse_proxy waterbillingsystem_devportal:8004
 	}
 
-	handle_path /documentation/* {
-		reverse_proxy waterbillingsystem_documentation:8005
-	}
-
 	handle_path /phpmyadmin/* {
 		reverse_proxy waterbillingsystem_phpmyadmin:80
 	}

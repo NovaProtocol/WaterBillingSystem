@@ -2,14 +2,14 @@
 
 **Container**: `staff-portal` | **Port**: 8003 | **Base URL**: `/staff/*`
 
-FastAPI web dashboard served by the Caddy gateway at `:7020` (single domain `https://water-billing-system.projectnova.download`). Communicates with the API container via `http://api:8008` on `net-api` (`X-Internal-Api-Key`) or `grpc://api:50051`.
+FastAPI web dashboard served by the Caddy gateway on `:7020`. Communicates with the API container via `http://api:8008` on `net-api` (`X-Internal-Api-Key`) or `grpc://api:50051`.
 
 ## Architecture
 
 Proxy-style FastAPI app:
 - Routes render Jinja2 templates and handle form submissions
 - Business logic is delegated to the API container via `api_client.py`
-- Auth uses PyJWT HS256 `shared/wbs_jwt.py` (`ISS=wbs AUD=waterbillingsystem`), 8h `session` cookie storing the staff payload from `POST /api/staff/login` (customer `billing_session` is 12h); one-deploy `shared/auth.py` itsdangerous fallback, no server-side session store
+- Auth uses PyJWT HS256 `shared/wbs_jwt.py` (`ISS=wbs AUD=waterbillingsystem`), 8h `session` cookie storing the staff payload from `POST /api/staff/login` (customer `billing_session` is 12h); no server-side session store
 
 ## Authentication
 
@@ -140,7 +140,7 @@ CMD ["granian", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8003", "-
 
 ## Environment Variables
 
-All from `.env`, every one required (`${VAR:?}` in compose):
+All come from the shell or Dockhand interpolation (documented in `.env.example`), every one required (`${VAR:?}` in compose):
 
 | Variable | Description |
 |----------|-------------|

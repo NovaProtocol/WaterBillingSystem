@@ -2,7 +2,7 @@
 
 ## Overview
 
-All services run as containers in a single `compose.yaml` at the project root. **11 services on 5 networks.**
+All services run as containers in a single `compose.yaml` at the project root. **10 services on 5 networks.**
 
 Every variable in `compose.yaml` is interpolated with `${VAR:?}`, a missing or blank value makes `docker compose up` fail immediately.
 
@@ -33,7 +33,7 @@ mysql-db:
  MYSQL_DATABASE: ${DB_NAME:?}
  volumes:
  - mysql_data:/var/lib/mysql
- command: --max_connections=200
+ command: --skip-log-bin --max_connections=200
  healthcheck:
  test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
  interval: 5s
@@ -57,49 +57,20 @@ Database administration UI. Internal network only.
 
 Networks: `net-private` (internal app tier), `net-data` (DB access), Caddy publishes single `:7020` on the GateKeeper-owned `gatekeeper` network.
 
-Access via Caddy gateway at `https://water-billing-system.projectnova.download/phpmyadmin/` (single domain `:7020`).
+Access through the Caddy gateway at `/phpmyadmin/` on port `7020`.
 
 ## Documentation
 
-Serves the pre-built MkDocs static site (`documentation/site/`, built in the Dockerfile via `mkdocs build`) as a **FastAPI app run by granian**.
+The MkDocs sources live in `documentation/` and are not part of the compose deployment. `.github/workflows/docs.yml` builds them with MkDocs Material and publishes the site to GitHub Pages. To preview them locally:
 
-| Property | Value |
-|----------|-------|
-| Dockerfile | `documentation/Dockerfile` |
-| Container name | `waterbillingsystem_documentation` |
-| Internal port | `8005` |
-| Command | `granian --interface asgi --host 0.0.0.0 --port 8005 --workers 1 app:app` |
-| Serving | FastAPI (not `mkdocs serve`), pre-built HTML in `site/` directory |
-
-Networks: `net-private` (Caddy gateway access). Auth is handled by the GateKeeper gate (routes plus rules), not the app. Unknown paths render the themed `/404` page (public, served by the landing page).
-
-Requires `SECRET_KEY`, `DEPLOYMENT_TYPE`, `SESSION_COOKIE_SECURE`, `SHARED_STATIC_DIR`, `SHARED_TEMPLATES_DIR` env vars (plus `REVERSE_PROXY_PREFIX`, which may be blank).
-
-Caddy uses `handle_path /documentation/*` to strip the `/documentation` prefix before proxying.
-
-```yaml
-documentation:
- build:
- context: .
- dockerfile: documentation/Dockerfile
- container_name: waterbillingsystem_documentation
- restart: unless-stopped
- volumes:
- - app_logs:/var/log/app
- networks:
- - net-private
- environment:
- DEPLOYMENT_TYPE: ${DEPLOYMENT_TYPE:?}
- SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:?}
- REVERSE_PROXY_PREFIX: ${REVERSE_PROXY_PREFIX}
- SHARED_STATIC_DIR: ${SHARED_STATIC_DIR:?}
- SHARED_TEMPLATES_DIR: ${SHARED_TEMPLATES_DIR:?}
- SECRET_KEY: ${SECRET_KEY:?}
+```bash
+pip install -r documentation/requirements.txt
+mkdocs serve -f documentation/mkdocs.yml
 ```
 
 ## API Container (HTTP + gRPC)
 
-FastAPI on `:8008` (public via Caddy `handle /api/*`) plus `grpc.aio.server` on `:50051` (internal-only). Proto in `shared/proto/billing.proto`, stubs in `shared/proto_gen/`. Portals, webhook and worker prefer `grpc.aio.insecure_channel("api:50051")` with `x-internal-api-key` metadata; browsers and Xendit callbacks stay on HTTP via Caddy. `50051` is `expose:` only on `net-api` (never `ports:`-published).
+FastAPI on `:8008` plus `grpc.aio.server` on `:50051`. Both ports are internal to the compose network. Proto in `shared/proto/billing.proto`, stubs in `shared/proto_gen/`. Portals, webhook and worker prefer `grpc.aio.insecure_channel("api:50051")` with `x-internal-api-key` metadata and fall back to HTTP on `api:8008`. Ports `8008` and `50051` are `expose:` only (never `ports:`-published).
 
 | Property | Value |
 |----------|-------|
@@ -170,7 +141,7 @@ background-worker:
 | Network | Driver | Visibility | Services |
 |---------|--------|------------|----------|
 | `net-public` | `internal: true` | App tier (gateway, landing, customer, webhook) | caddy-gateway, landing-page, customer-portal, webhook-container |
-| `net-private` | `internal: true` | App tier (gateway, staff, developer, phpmyadmin, docs) | caddy-gateway, staff-portal, developer-portal, phpmyadmin, documentation |
+| `net-private` | `internal: true` | App tier (gateway, staff, developer, phpmyadmin) | caddy-gateway, staff-portal, developer-portal, phpmyadmin |
 | `net-api` | internal | Internal only | api, customer-portal, staff-portal, developer-portal, webhook-container |
 | `net-data` | internal | Internal only | api, background-worker, mysql-db, phpmyadmin |
 | `gatekeeper` | external (`name: gatekeeper`, GateKeeper-owned) | GateKeeper gate (routes plus rules; gateway is the sole member here) | caddy-gateway |
@@ -178,7 +149,7 @@ background-worker:
 - **`net-api`** (internal): portal→API communication. No external access.
 - **`net-data`** (internal): API's home group, API and worker access MySQL. No external access.
 - **`net-public`** (`internal: true`): public-facing app tier (landing page, customer portal, webhook receiver, gateway).
-- **`net-private`** (`internal: true`): admin-facing app tier (staff portal, developer portal, phpMyAdmin, docs, gateway).
+- **`net-private`** (`internal: true`): admin-facing app tier (staff portal, developer portal, phpMyAdmin, gateway).
 - **`gatekeeper`** (external, GateKeeper-owned): GateKeeper verifies via DB routes then proxies to the gateway on `:7020`, gateway has 0 per-app `GateKeeper gate`. Only the gateway is attached; no project container joins the tunnel.
 
 ## External Networks

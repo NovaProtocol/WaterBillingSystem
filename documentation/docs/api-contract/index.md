@@ -30,7 +30,7 @@ When an internal API key is provided (matching `INTERNAL_API_KEY` env var), the 
 
 ### Staff Session Login
 
-`POST /api/staff/login` returns staff data. Portals sign sessions with `PyJWT HS256` (`shared/wbs_jwt.py` `ISS=wbs AUD=waterbillingsystem`, customer `billing_session` 12h `Path /customer/` `HttpOnly SameSite=Lax Secure`, staff `session` 8h, dev `session` 8h). `shared/auth.py` is a one-deploy itsdangerous fallback only.
+`POST /api/staff/login` returns staff data. Portals sign sessions with `PyJWT HS256` (`shared/wbs_jwt.py` `ISS=wbs AUD=waterbillingsystem`, customer `billing_session` 12h `Path /customer/` `HttpOnly SameSite=Lax Secure`, staff `session` 8h, dev `session` 8h).
 
 ## Endpoints Index
 
@@ -1058,7 +1058,7 @@ Single task details, including params and result.
 
 ### 50. POST /api/webhook/xendit-payment
 
-Xendit payment callback. Registers as a separate blueprint (not under `api_bp` but at `/api/webhook/xendit-payment`).
+Xendit payment callback. Registers as a separate router at `/api/webhook/xendit-payment`.
 
 **Auth**: `X-Callback-Token` header must match `XENDIT_WEBHOOK_TOKEN`
 

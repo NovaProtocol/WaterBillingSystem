@@ -12,8 +12,8 @@
    the rendering is unchanged. Plain rules (not a Tailwind layer) so they win over
    Tailwind's same-named utilities where the two disagree.
 
-   The app's own brand layer (colours, components) is the `custom-wbs` CDN kit,
-   linked after this file, so it still overrides these the way `app.css` did.
+   The app's own brand layer (colours, components) is `theme.css`, linked after
+   this file, so it still overrides these the way `app.css` did.
    --------------------------------------------------------------------------- */
 
 /* ---- Reboot (element defaults Bootstrap supplied) ---- */

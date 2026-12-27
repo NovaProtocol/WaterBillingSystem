@@ -29,7 +29,7 @@ Key points:
 
 ### Environment Variables
 
-All from `.env` (`.env.example` is the source of truth). Every one is **required**: `compose.yaml` uses `${VAR:?}` so missing values refuse to start; the app's `require_env()` / `shared/config.py` crash the container on boot if anything is unset.
+All come from the shell or Dockhand interpolation; `.env.example` documents them and there is no `.env` file. Every one is **required**: `compose.yaml` uses `${VAR:?}` so missing values refuse to start; the app's `require_env()` / `shared/config.py` crash the container on boot if anything is unset.
 
 | Variable | Description |
 |----------|-------------|
@@ -64,7 +64,6 @@ api:
  container_name: waterbillingsystem_api
  restart: unless-stopped
  networks:
- - net-public
  - net-api
  - net-data
  volumes:
@@ -123,9 +122,7 @@ api:
 docker compose up -d --build api
 
 # Verify health
-curl http://localhost:7020/api/health # via gateway (`:7020` single-port)
-# or directly from another container:
-docker exec waterbillingsystem_api curl http://localhost:8008/api/health
+docker exec waterbillingsystem_api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8008/api/health').status)"
 ```
 
-Expected boot log markers: `preflight: OK, ...` (or the crash listing), then seeder activity. `docker compose up` fails before anything starts if a `.env` variable is missing (`${VAR:?}`).
+Expected boot log markers: `preflight: OK, ...` (or the crash listing), then seeder activity. `docker compose up` fails before anything starts if a required variable is missing (`${VAR:?}`).

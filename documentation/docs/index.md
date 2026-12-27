@@ -1,6 +1,6 @@
 # Water Billing System
 
-A water billing platform built for a small utility: meter reading collection, billing computation, payment processing, customer management. 11 Docker services behind a Caddy reverse proxy.
+A water billing platform built for a small utility: meter reading collection, billing computation, payment processing, customer management. 10 Docker services behind a Caddy reverse proxy.
 
 ## Services Overview
 
@@ -11,7 +11,6 @@ A water billing platform built for a small utility: meter reading collection, bi
 | **Customer Portal** | `waterbillingsystem_customerportal` | 8002 | `/customer/*` (7020) | net-public, net-api |
 | **Staff Portal** | `waterbillingsystem_staffportal` | 8003 | `/staff/*` (7020) | net-private, net-api |
 | **Developer Portal** | `waterbillingsystem_devportal` | 8004 | `/developer/*` (7020) | net-private, net-api |
-| **Documentation** | `waterbillingsystem_documentation` | 8005 | `/documentation/*` (7020) | net-private |
 | **API Container** | `waterbillingsystem_api` | 8008 | n/a | net-api, net-data |
 | **Webhook Container** | `waterbillingsystem_webhook` | 8009 | `/webhook/*` (7020) | net-public, net-api |
 | **Background Worker** | `waterbillingsystem_worker` | 8006 (EXPOSE, internal) | n/a | net-data, net-api |
@@ -19,7 +18,7 @@ A water billing platform built for a small utility: meter reading collection, bi
 | **MySQL 8.4** | `waterbillingsystem_db` | 3306 | n/a | net-data |
 
 - Live Caddy is single-port **7020** on the GateKeeper-owned `gatekeeper` network (gate `gatekeeper_caddy:7000` → `gatekeeper_auth:8001` verifies via DB routes, then proxies); `caddy-gateway/Caddyfile` live has 0 `GateKeeper gate`, see `compose.yaml` `127.0.0.1:7020:7020` + `Caddyfile`.
-- Every Python service, API, all portals, the webhook proxy, the documentation site, and the background worker, is a **FastAPI app run by granian** (ASGI, 1 worker each). The legacy WSGI stack is fully replaced.
+- Every Python service, API, all portals, the webhook proxy and the background worker is a **FastAPI app run by granian** (ASGI, 1 worker each).
 
 ## Architecture Diagram
 
@@ -34,7 +33,6 @@ graph TB
  subgraph "net-private"
  SP["Staff Portal<br/>FastAPI/granian :8003"]
  DP["Developer Portal<br/>FastAPI/granian :8004"]
- DOC["Documentation<br/>FastAPI/granian :8005"]
  PMA["phpMyAdmin<br/>:80"]
  end
 
@@ -57,7 +55,6 @@ graph TB
  CAD -->|"/webhook/*"| WH
  CAD -->|"/staff/*"| SP
  CAD -->|"/developer/*"| DP
- CAD -->|"/documentation/*"| DOC
  CAD -->|"/phpmyadmin/*"| PMA
 
  CP -->|"internal API"| API
@@ -108,6 +105,7 @@ graph LR
 | [MeterReadingApp Screens](meter-reading-app/screens.md) | All screens, components, and navigation flow |
 | [MeterReadingApp Sync](meter-reading-app/sync.md) | Offline sync architecture, polling, and conflict resolution |
 | [Docker Setup](docker/index.md) | Docker Compose deployment |
+| [Documentation source](https://github.com/NovaProtocol/WaterBillingSystem/tree/main/documentation) | MkDocs sources published to GitHub Pages by the docs workflow |
 | [API Contract](api-contract/index.md) | Full API contract with auth details |
 
 **Models**: Staff, Customer, MeterReading, Billing, ApiKey, NfcTag, ManagementLog, Config, PaymentMethod, XenditTransaction, BackgroundTask

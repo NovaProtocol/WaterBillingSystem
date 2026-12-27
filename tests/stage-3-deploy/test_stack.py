@@ -39,10 +39,3 @@ class TestPrivateEndpoints:
             assert r.status == 200
         except urllib.error.HTTPError as e:
             assert e.code in (302, 307)
-
-    def test_documentation(self, private):
-        try:
-            r = urllib.request.urlopen(f"{private}/documentation/")
-            assert r.status == 200
-        except urllib.error.HTTPError as e:
-            assert e.code in (301, 302, 404)

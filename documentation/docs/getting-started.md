@@ -49,7 +49,7 @@ Key variables (full list in `.env.example`, the source of truth):
 docker compose up -d
 ```
 
-Starts all 11 containers. First-time build takes several minutes.
+Starts all 10 containers. First-time build takes several minutes.
 
 ---
 
@@ -67,13 +67,12 @@ Starts all 11 containers. First-time build takes several minutes.
 
 ### Staff / Admin Routes (port 7020: single domain)
 
-All routes are on the consolidated host `https://water-billing-system.projectnova.download` via `:7020`:
+All routes are served by the Caddy gateway on port `:7020`:
 
 | URL | Service |
 |---|---|
 | `http://localhost:7020/staff/` | Staff portal (management dashboard) |
 | `http://localhost:7020/developer/` | Developer portal (debug panel) |
-| `http://localhost:7020/documentation/` | MkDocs documentation site |
 | `http://localhost:7020/phpmyadmin/` | phpMyAdmin database admin |
 
 ### Default Superuser
@@ -96,10 +95,11 @@ Developer Portal (`http://localhost:7020/developer/`) → Database Tools panel: 
 
 ## 5. Development Workflow
 
-Run the docs site via Docker (FastAPI + granian, port 8005 inside the compose network, exposed at `http://localhost:7020/documentation/`):
+The MkDocs sources live in `documentation/` and are published to GitHub Pages by `.github/workflows/docs.yml`. To preview them locally:
 
 ```bash
-docker compose up -d --build documentation
+pip install -r documentation/requirements.txt
+mkdocs serve -f documentation/mkdocs.yml
 ```
 
 The shared library lives at `shared/` and is mounted via `PYTHONPATH=/app/shared`.

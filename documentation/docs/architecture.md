@@ -1,6 +1,6 @@
 # System Architecture
 
-**Stack**: FastAPI + granian. Every Python service, API, all portals, the webhook proxy, the documentation site, and the background worker, is a FastAPI app run by granian (ASGI, 1 worker each). There is no Flask and no Gunicorn; migration CLIs are gone.
+**Stack**: FastAPI + granian. Every Python service, API, all portals, the webhook proxy and the background worker is a FastAPI app run by granian (ASGI, 1 worker each). There is no Flask and no Gunicorn; migration CLIs are gone.
 
 ## High-Level Container Diagram
 
@@ -12,7 +12,6 @@ graph TB
  WH["Webhook<br/>FastAPI/granian :8009"]
  SP["Staff Portal<br/>FastAPI/granian :8003"]
  DP["Developer Portal<br/>FastAPI/granian :8004"]
- DOC["Documentation<br/>FastAPI/granian :8005"]
  PMA["phpMyAdmin<br/>:80"]
  end
 
@@ -37,7 +36,6 @@ graph TB
  CAD --> WH
  CAD --> SP
  CAD --> DP
- CAD --> DOC
  CAD --> PMA
 
  CP -->|"internal API"| API
@@ -72,7 +70,6 @@ graph TB
  subgraph "net-private (internal: true)"
  SP[staff-portal :8003]
  DP[developer-portal :8004]
- DOC[documentation :8005]
  PMA[phpMyAdmin :80]
  end
 
@@ -224,7 +221,7 @@ Progressive tier calculation: consumption is applied to each tier bracket sequen
 | **API Key (Bearer)** | `Authorization: Bearer WBS-<32hex>` | MeterReadingApp sync, mobile API calls |
 | **API Key (query)** | `?api_key=WBS-<32hex>` | Browser fallback for API key auth |
 | **Internal API Key** | `X-Internal-API-Key` + `X-Staff-ID` (re-derived staff, OR perm; `GET /api/debug/*` requires `can_enroll_staff`) | Container-to-container API calls |
-| **JWT Session Cookie** | `PyJWT HS256 ISS=wbs AUD=waterbillingsystem`, `billing_session` 12h `Path /customer/` `HttpOnly SameSite=Lax Secure`, `session` 8h staff+dev (`shared/wbs_jwt.py`; `shared/auth.py` one-deploy fallback) | Staff portal, customer billing, developer portal |
+| **JWT Session Cookie** | `PyJWT HS256 ISS=wbs AUD=waterbillingsystem`, `billing_session` 12h `Path /customer/` `HttpOnly SameSite=Lax Secure`, `session` 8h staff+dev (`shared/wbs_jwt.py`) | Staff portal, customer billing, developer portal |
 | **Webhook Token** | `X-Callback-Token` value matching `XENDIT_WEBHOOK_TOKEN` or `INTERNAL_API_KEY` | Xendit webhook callback |
 | **GateKeeper gate** | GateKeeper-owned `gatekeeper` (`gatekeeper_caddy:7000 → gatekeeper_auth:8001` verifies via DB routes, then proxies); Caddy `:7020` has 0 per-app `GateKeeper gate` | All web surfaces via single-port `:7020` |
 
@@ -232,7 +229,7 @@ Progressive tier calculation: consumption is applied to each tier bracket sequen
 
 ## Cache Headers
 
-One middleware sets `Cache-Control` for every service: `shared/middleware.py::CacheControlMiddleware`, installed in `api/app.py`, `staff-portal/app.py`, `landing-page/app.py` and `documentation/app.py`. Doing it in the app rather than in `caddy-gateway/Caddyfile` is deliberate, because a single middleware covers mounted `StaticFiles`, HTML routes, `/health` and error pages, and because the edge cannot tell which visitor a response belongs to.
+One middleware sets `Cache-Control` for every service: `shared/middleware.py::CacheControlMiddleware`, installed in `api/app.py`, `customer-portal/app.py`, `staff-portal/app.py`, `developer-portal/app.py`, `landing-page/app.py` and `webhook-container/app.py`. Doing it in the app rather than in `caddy-gateway/Caddyfile` is deliberate, because a single middleware covers mounted `StaticFiles`, HTML routes, `/health` and error pages, and because the edge cannot tell which visitor a response belongs to.
 
 The rule is **an existing header is kept, a gap is filled**:
 
@@ -254,17 +251,16 @@ Three routes set `no-store` themselves and keep it in both modes: `staff-portal/
 
 ## Internal gRPC vs Public HTTP
 
-Public traffic enters via Caddy (`handle /api/* -> api:8008`), internal traffic prefers gRPC (`api:50051`).
+The API is internal to the compose network. Containers reach it over HTTP on `api:8008` or gRPC on `api:50051`; browsers do not call it directly.
 
 | Traffic | Protocol | Endpoint | Channel / Proxy | Auth |
 |---|---|---|---|---|
 | `api:50051` internal (worker → api, customer-portal → api, webhook → api) | gRPC | `grpc.aio.server` on `api:50051` | `grpc.aio.insecure_channel("api:50051")` | `x-internal-api-key` metadata |
-| Browser / webhook / public `caddy` → `api` | HTTP | FastAPI `APIRouter(prefix="/api")` on `api:8008` | `caddy` `handle /api/*` + `reverse_proxy api:8008` | GateKeeper gate, cookie/session, or `Authorization: Bearer` |
+| Internal HTTP fallback → `api` | HTTP | FastAPI routes under `/api` on `api:8008` | Container-to-container on `net-api` | `X-Internal-API-Key` + `X-Staff-ID`, or API key |
 
 ```mermaid
 graph LR
- Internet -->|HTTP| Caddy["caddy handle /api/*"]
- Caddy -->|HTTP| API_HTTP["api:8008 FastAPI"]
+ HTTPClient["Portal or webhook"] -->|HTTP fallback| API_HTTP["api:8008 FastAPI"]
  Worker -->|gRPC| API_GRPC["api:50051 gRPC"]
  CustomerPortal -->|gRPC| API_GRPC
  Webhook -->|gRPC| API_GRPC

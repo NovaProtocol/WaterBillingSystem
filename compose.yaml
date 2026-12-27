@@ -276,28 +276,6 @@ services:
       mysql-db:
         condition: service_healthy
 
-  documentation:
-    build:
-      context: .
-      dockerfile: documentation/Dockerfile
-    container_name: waterbillingsystem_documentation
-    restart: unless-stopped
-    expose:
-      - "8005"
-    volumes:
-      - app_logs:/var/log/app
-    networks:
-      - net-private
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8005/health')"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-    environment:
-      DEPLOYMENT_TYPE: ${DEPLOYMENT_TYPE:?}
-      SECRET_KEY: ${SECRET_KEY:?}
-
   mysql-db:
     image: mysql:8.4
     container_name: waterbillingsystem_db

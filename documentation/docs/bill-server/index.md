@@ -8,8 +8,13 @@ Part of the original monolithic BillServer. Business logic is extracted into ser
 
 | Router | Prefix | Routes |
 |--------|--------|--------|
-| `blueprint` (`api/blueprint.py`) | `/api/*` | 49 endpoints, customer, staff, config, system, debug |
-| `webhook_router` (`routes/webhooks.py`) | `/api/webhook/*` | 1 endpoint, Xendit callback |
+| `config_router` (`routes/config.py`) | `/api` | NFC secret, pricing tiers |
+| `customer_router` (`routes/customer/`) | `/api` | Customer, reading, billing, NFC, invoice endpoints |
+| `debug_router` (`routes/debug.py`) | `/api` | Backup, restore, seed, clear, monthly actions, task queue |
+| `mobile_router` (`routes/mobile.py`) | `/api` | Meter-reading app endpoints |
+| `staff_router` (`routes/staff.py`) | `/api` | Staff login, info, list, CRUD, tally, API logs, API keys |
+| `system_router` (`routes/system.py`) | `/api` | Health check |
+| `webhook_router` (`routes/webhooks.py`) | `/api/webhook` | Xendit callback |
 
 Plus an app-level `GET /health` (no prefix).
 
@@ -67,7 +72,7 @@ Service-to-service authentication via `X-Internal-API-Key` header. When valid th
 
 ### Staff Session Login
 
-`POST /api/staff/login`, validates credentials (pure-stdlib pbkdf2-hmac-sha512 hashes; legacy werkzeug formats still verifiable), returns staff data with permissions. Portals sign sessions with `PyJWT HS256` (`shared/wbs_jwt.py` `ISS=wbs AUD=waterbillingsystem`, customer `billing_session` 12h `Path /customer/` `HttpOnly SameSite=Lax Secure`, staff `session` 8h, dev `session` 8h). `shared/auth.py` `URLSafeTimedSerializer` is a one-deploy fallback only.
+`POST /api/staff/login`, validates credentials (pure-stdlib pbkdf2-hmac-sha512 hashes; legacy werkzeug formats still verifiable), returns staff data with permissions. Portals sign sessions with `PyJWT HS256` (`shared/wbs_jwt.py` `ISS=wbs AUD=waterbillingsystem`, customer `billing_session` 12h `Path /customer/` `HttpOnly SameSite=Lax Secure`, staff `session` 8h, dev `session` 8h).
 
 ## Key Design Decisions
 
@@ -85,7 +90,6 @@ Service-to-service authentication via `X-Internal-API-Key` header. When valid th
 api/
 ├── Dockerfile # python:3.14-slim base, shared module, granian
 ├── app.py # FastAPI app: require_env, lifespan (init_db → preflight → seeders), routers, /health
-├── blueprint.py # APIRouter(prefix="/api")
 ├── preflight.py # Startup DB preflight: safe auto-fixes, sys.exit(1) on risky drift
 ├── utils.py # Auth helpers: resolve_api_key, require_staff, get_staff_id
 ├── billing_service.py # ensure_penalty
@@ -106,7 +110,6 @@ shared/
 ├── config.py # Strict env validation (FATAL on missing vars; SECRET_KEY>=32 for JWT)
 ├── db_async.py # Async engine/session (aiomysql) + sync session factory
 ├── wbs_jwt.py # PyJWT HS256 portal sessions (ISS=wbs AUD=waterbillingsystem 12h/8h)
-├── auth.py # itsdangerous shim (one-deploy fallback only, see wbs_jwt.py)
 ├── passwords.py # Pure-stdlib pbkdf2-hmac-sha512 hashing
 ├── logger.py # sqlite-backed request logging
 └── services/

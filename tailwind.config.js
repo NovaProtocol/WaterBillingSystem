@@ -1,4 +1,4 @@
-/** Tailwind for WaterBillingSystem (all portals). Palette from the CDN kit. */
+/** Tailwind for WaterBillingSystem (all portals). Palette matches the brand theme. */
 module.exports = {
   content: [
     "./shared/templates/**/*.html",

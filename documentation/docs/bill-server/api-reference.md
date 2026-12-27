@@ -256,7 +256,7 @@ Debug endpoints have **no API-level auth**: access is restricted by network isol
 
 ### Webhook
 
-**POST /api/webhook/xendit-payment**: Xendit payment callback. Auth: `X-Callback-Token` header whose value matches `XENDIT_WEBHOOK_TOKEN` or `INTERNAL_API_KEY`. Separate router (not the `/api` blueprint's dependency chain).
+**POST /api/webhook/xendit-payment**: Xendit payment callback. Auth: `X-Callback-Token` header whose value matches `XENDIT_WEBHOOK_TOKEN` or `INTERNAL_API_KEY`. Separate router (not under the `/api` router dependency chain).
 - Accepts `PAID`, `COMPLETED`, and `SUCCEEDED` status values.
 - Uses `tx.base_amount` (not `tx.amount`) when submitting payment to avoid overpayment carryover.
 - Detailed logging of callback data and transaction lookup results.

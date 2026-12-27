@@ -2,7 +2,7 @@
 
 ## Compose Architecture
 
-11 Docker services on 5 networks, defined in `compose.yaml` at the project root. All Python services are FastAPI apps run by granian. Missing env vars fail fast: `${VAR:?}` everywhere, `docker compose config`/`up` refuses to start when a var is missing (vars come from compose interpolation, never a `.env` file).
+10 Docker services on 5 networks, defined in `compose.yaml` at the project root. All Python services are FastAPI apps run by granian. Missing env vars fail fast: `${VAR:?}` everywhere, `docker compose config`/`up` refuses to start when a var is missing (vars come from compose interpolation, never a `.env` file).
 
 ### Services
 
@@ -12,12 +12,11 @@
 | `landing-page` | waterbillingsystem_landing | n/a | 8001 | net-public | Public marketing page |
 | `customer-portal` | waterbillingsystem_customerportal | n/a | 8002 | net-public, net-api | Customer bill lookup |
 | `staff-portal` | waterbillingsystem_staffportal | n/a | 8003 | net-private, net-api | Staff dashboard |
-| `developer-portal` | waterbillingsystem_devportal | n/a | 8004 | net-private, net-api | Debug panel / API docs |
+| `developer-portal` | waterbillingsystem_devportal | n/a | 8004 | net-private, net-api | Debug panel |
 | `webhook-container` | waterbillingsystem_webhook | n/a | 8009 | net-public, net-api | Xendit callback proxy |
 | `api` | waterbillingsystem_api | n/a | 8008 | net-data, net-api | REST API |
 | `background-worker` | waterbillingsystem_worker | n/a | 8006 (EXPOSE, internal) | net-data | Task processor |
 | `phpmyadmin` | waterbillingsystem_phpmyadmin | n/a | 80 | net-private, net-data | DB admin UI |
-| `documentation` | waterbillingsystem_documentation | n/a | 8005 | net-private | MkDocs site |
 | `mysql-db` | waterbillingsystem_db | n/a | 3306 | net-data | MySQL 8.4 |
 
 ### Caddy Gateway Routing
@@ -32,7 +31,6 @@ Gate is in GateKeeper (`gatekeeper_caddy:7000 → gatekeeper_auth:8001` verifies
 | `/customer/*` | `customer-portal:8002` | wildcard (GateKeeper) |
 | `/staff/*` | `staff-portal:8003` | wildcard |
 | `/developer/*` | `developer-portal:8004` | wildcard |
-| `/documentation/*` | `documentation:8005` | wildcard |
 | `/phpmyadmin/*` | `phpmyadmin:80` | wildcard |
 | `/static/*` | `landing-page:8001` | wildcard |
 | `/` (catch-all) | `landing-page:8001` | wildcard |
@@ -52,7 +50,6 @@ graph TB
  C2[caddy-gateway:7020 (alias)]
  SP[staff-portal:8003]
  DP[developer-portal:8004]
- DOC[documentation:8005]
  PMA[phpmyadmin:80]
  end
 
@@ -79,7 +76,7 @@ graph TB
 
 ### Environment Variables Per Service
 
-All values come from `.env` (see `.env.example`). Every variable is required, a missing one fails `docker compose` immediately and/or crashes the container at boot.
+All values come from the shell or Dockhand interpolation, documented in `.env.example`. There is no `.env` file. Every variable is required, a missing one fails `docker compose` immediately and/or crashes the container at boot.
 
 | Service | Required Env Vars |
 |---------|------------------|
@@ -92,7 +89,6 @@ All values come from `.env` (see `.env.example`). Every variable is required, a 
 | `api` | `DEPLOYMENT_TYPE`, `SESSION_COOKIE_SECURE`, `SHARED_STATIC_DIR`, `SHARED_TEMPLATES_DIR`, `DB_*`, `SECRET_KEY`, `INTERNAL_API_KEY`, `NFC_PWD_SECRET`, `XENDIT_*`, `GUEST_DB_PASSWORD` (+ `REVERSE_PROXY_PREFIX`) |
 | `background-worker` | `DEPLOYMENT_TYPE`, `SESSION_COOKIE_SECURE`, `SHARED_STATIC_DIR`, `SHARED_TEMPLATES_DIR`, `DB_*`, `XENDIT_API_KEY` (+ `REVERSE_PROXY_PREFIX`) |
 | `phpmyadmin` | `PMA_CONFIG_BASE64`, `PMA_HOST`, `PMA_PORT`, `PMA_ARBITRARY`, `GUEST_DB_PASSWORD`, `DB_NAME`, `UPLOAD_LIMIT` |
-| `documentation` | `DEPLOYMENT_TYPE`, `SESSION_COOKIE_SECURE`, `SHARED_STATIC_DIR`, `SHARED_TEMPLATES_DIR`, `SECRET_KEY` (+ `REVERSE_PROXY_PREFIX`) |
 | `mysql-db` | `DB_PASS` (as `MYSQL_ROOT_PASSWORD`), `DB_NAME` (as `MYSQL_DATABASE`) |
 
 > No `CACHE_TYPE`, removed with the legacy WSGI stack.
