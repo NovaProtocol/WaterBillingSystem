@@ -14,7 +14,7 @@ theme:
   icon:
     repo: fontawesome/brands/github
   font: false
-  favicon: assets/favicon.png
+  favicon: assets/favicon-waterbilling.png
   features:
     - navigation.tabs
     - navigation.sections
